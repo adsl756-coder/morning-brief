@@ -123,7 +123,7 @@ MODEL = "claude-sonnet-5-6"     # 사용 가능한 최신 모델명으로 교체
 def ask(prompt, max_tokens=8000):
     r = client.messages.create(model=MODEL, max_tokens=max_tokens,
                                messages=[{"role": "user", "content": prompt}])
-    txt = r.content[0].text
+    txt = next((b.text for b in r.content if getattr(b, "type", None) == "text"), "")
     return json.loads(txt[txt.find("{"): txt.rfind("}") + 1])
 
 def main():
