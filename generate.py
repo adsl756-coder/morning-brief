@@ -118,7 +118,7 @@ def vwap_info(code):
 
 # ── ④ Claude 분석 ──
 client = Anthropic()            # 환경변수 ANTHROPIC_API_KEY 사용
-MODEL = "claude-sonnet-4-5"     # 사용 가능한 최신 모델명으로 교체 가능
+MODEL = "claude-sonnet-5-6"     # 사용 가능한 최신 모델명으로 교체 가능
 
 def ask(prompt, max_tokens=8000):
     r = client.messages.create(model=MODEL, max_tokens=max_tokens,
