@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>한국증시 모닝 브리핑</title>
+<style>
+  :root{--bg:#0f1420;--card:#182030;--line:#2a3550;--txt:#e6ebf5;--sub:#8e9bb8;--up:#ff5a5a;--down:#4a9dff;--acc:#ffc04d}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Pretendard','Malgun Gothic',sans-serif;line-height:1.6;padding:20px;max-width:1200px;margin:auto}
+  h1{font-size:1.6rem}.date{color:var(--sub);margin-bottom:20px;font-size:.9rem}
+  h2{font-size:1.2rem;margin:28px 0 12px;border-left:4px solid var(--acc);padding-left:10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .ind .name{color:var(--sub);font-size:.85rem}.ind .val{font-size:1.2rem;font-weight:700}
+  .up{color:var(--up)}.down{color:var(--down)}
+  .section-text{background:var(--card);border-radius:10px;padding:16px;margin-bottom:10px;white-space:pre-line}
+  .section-text h3{color:var(--acc);font-size:1rem;margin-bottom:6px}
+  .sector{background:var(--card);border-radius:10px;padding:16px;margin-bottom:16px}
+  .sector h3{color:var(--acc)}.reason{color:var(--sub);font-size:.9rem;margin:4px 0 12px}
+  .stock{border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0;cursor:pointer;transition:.2s}
+  .stock:hover{border-color:var(--acc)}
+  .stock-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+  .badge{font-size:.75rem;padding:2px 8px;border-radius:20px;background:#2a3550}
+  .detail{display:none;margin-top:12px;border-top:1px dashed var(--line);padding-top:12px;cursor:default}
+  .stock.open .detail{display:block}
+  .stage{margin-bottom:14px}.stage-title{font-weight:700;color:var(--acc);margin-bottom:6px}
+  .item{background:#111827;border-radius:6px;padding:10px;margin-bottom:6px;white-space:pre-line}
+  .item b{display:block;font-size:.9rem;margin-bottom:2px}
+  .verdict{background:#2b2210;border:1px solid var(--acc);border-radius:8px;padding:10px;margin-top:8px}
+  .disclaimer{color:var(--sub);font-size:.8rem;margin-top:30px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<h1>📈 한국증시 모닝 브리핑</h1>
+<div class="date" id="date">불러오는 중...</div>
+
+<h2>주요 지표</h2>
+<div class="grid" id="indicators"></div>
+
+<h2>밤사이 시황 분석</h2>
+<div id="analysis"></div>
+
+<h2>오늘의 수혜 섹터 &amp; 관심 종목 <span style="font-size:.8rem;color:var(--sub)">(종목을 클릭하면 15항목 상세 분석이 열립니다)</span></h2>
+<div id="sectors"></div>
+
+<div class="disclaimer">⚠️ 본 자료는 AI가 공개 데이터를 기반으로 자동 생성한 참고 자료이며 투자 권유가 아닙니다. 수치와 공시 내용은 반드시 DART·증권사 리포트로 교차 확인하시기 바랍니다. 투자 책임은 본인에게 있습니다.</div>
+
+<script>
+const STAGES = [
+  {t:"[1단계] 실적과 파이프라인의 실질적 구조", k:[
+    ["q1","주요 영업이익 파이프라인 및 매출 비중"],
+    ["q2","최근 실적 추이 및 매출 인식 방식"],
+    ["q3","영업이익 변동의 실질적인 주요 원인"]]},
+  {t:"[2단계] 수주 모멘텀 및 지배구조", k:[
+    ["q4","대기업·글로벌 기업·정부향 수주 실적"],
+    ["q5","시장 유통 찌라시성 호재 뉴스의 실체"],
+    ["q6","대주주 지분율 및 지배구조 안정성"]]},
+  {t:"[3단계] 자금 조달 및 재무 리스크", k:[
+    ["q7","메자닌(CB/BW/신종자본증권) 및 오버행 리스크"],
+    ["q8","현금 유동성 및 부채비율"]]},
+  {t:"[4단계] 종속기업 및 M&A 시너지", k:[
+    ["q9","사업 다각화 및 확장 현황"],
+    ["q10","회계 구조의 투명성"]]},
+  {t:"[5단계] 기술적 경쟁력 및 매크로 환경", k:[
+    ["q11","동종기업 대비 독점적 장점(Key Edge)"],
+    ["q12","수출 실적 및 환율 영향도"],
+    ["q13","글로벌 법적 규제 및 컴플라이언스 수혜 여부"]]},
+  {t:"[6단계] 기업 가치 평가 및 투자 관점", k:[
+    ["q14","최근 수급 현황 및 주가 위치"],
+    ["q15","VWAP 100일선 기반 종합 투자 관점"]]}
+];
+
+const esc = s => String(s ?? "-").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+fetch("data.json?v=" + Date.now()).then(r => r.json()).then(d => {
+  document.getElementById("date").textContent =
+    `${d.date} · 수집 구간 ${d.window ?? "-"} · 뉴스 미국 ${d.news_count?.미국 ?? 0}건 / 한국 ${d.news_count?.한국 ?? 0}건 · 생성 ${d.generated_at}`;
+
+  document.getElementById("indicators").innerHTML = (d.indicators || []).map(i => `
+    <div class="card ind"><div class="name">${esc(i.name)}</div>
+    <div class="val">${esc(i.value)}</div>
+    <div class="${i.change >= 0 ? 'up' : 'down'}">${i.change >= 0 ? '▲' : '▼'} ${Math.abs(i.change || 0).toFixed(2)}% <small>(구간)</small></div>
+    ${i.daily_change != null ? `<div style="font-size:.75rem;color:var(--sub)">정규장 ${i.daily_change >= 0 ? '+' : ''}${i.daily_change}%</div>` : ''}
+    </div>`).join("");
+
+  const a = d.analysis || {};
+  document.getElementById("analysis").innerHTML = [
+    ["🇺🇸 미국 주식시황", a.us_market], ["🌐 매크로 이슈", a.macro],
+    ["💱 환율", a.fx], ["🛢️ 유가", a.oil], ["📰 세계 뉴스", a.world]
+  ].map(([t, v]) => `<div class="section-text"><h3>${t}</h3>${esc(v)}</div>`).join("");
+
+  document.getElementById("sectors").innerHTML = (d.sectors || []).map(s => `
+    <div class="sector"><h3>🔥 ${esc(s.name)}</h3><div class="reason">${esc(s.reason)}</div>
+    ${(s.stocks || []).map(st => `
+      <div class="stock" onclick="this.classList.toggle('open')">
+        <div class="stock-head"><div><b>${esc(st.name)}</b> <span style="color:var(--sub)">${esc(st.code)}</span></div>
+        <span class="badge">${esc(st.summary)}</span></div>
+        <div class="detail" onclick="event.stopPropagation()">
+          ${STAGES.map(g => `<div class="stage"><div class="stage-title">${g.t}</div>
+            ${g.k.map(([key, label]) => `<div class="item"><b>${key.slice(1)}. ${label}</b>${esc(st.analysis?.[key])}</div>`).join("")}
+          </div>`).join("")}
+          <div class="verdict">🎯 <b>종합 전략:</b> ${esc(st.strategy)}</div>
+        </div>
+      </div>`).join("")}
+    </div>`).join("");
+}).catch(() => document.getElementById("date").textContent = "데이터를 불러오지 못했습니다.");
+</script>
+</body>
+</html>
